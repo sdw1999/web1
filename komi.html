@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬미 키우기</title>
+<style>
+  :root{--bg:#e8f1e4;--card:#fff;--ink:#35402f;--accent:#5b8c5a;--bar:#e6e9e2}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;display:flex;justify-content:center}
+  #app{width:100%;max-width:440px;padding:16px}
+  h1{margin:4px 0 4px;font-size:22px;text-align:center}
+  .sub{text-align:center;font-size:12px;color:#7a8a72;margin-bottom:12px}
+  .card{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 4px 14px rgba(40,70,30,.12);margin-bottom:12px}
+  .top{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+  .xp{height:8px;background:var(--bar);border-radius:6px;margin-top:6px;overflow:hidden}
+  .xp>i{display:block;height:100%;background:#54a0ff;width:0;transition:width .4s}
+  #stage{position:relative;height:250px;border-radius:16px;overflow:hidden;background:linear-gradient(#cfeaff 0 38%,transparent 38%),#7ab8d8}
+  #water{position:absolute;left:0;right:0;top:38%;bottom:0;background:#6fb7dd;transition:background 1s}
+  #mud{position:absolute;left:0;right:0;bottom:0;height:22%;background:#7a6448}
+  #rock{position:absolute;left:8%;top:27%;width:42%;height:16%;background:#9a9a94;border-radius:60% 60% 0 0/100% 100% 0 0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+  #sun{position:absolute;right:12px;top:8px;font-size:28px}
+  #plant{position:absolute;right:14%;bottom:20%;font-size:30px}
+  #komi{position:absolute;left:50%;bottom:18%;width:150px;transform:translateX(-50%);transition:width .5s,bottom .8s,left .8s;animation:idle 2.6s ease-in-out infinite}
+  #komi.land{bottom:56%;left:30%}
+  @keyframes idle{50%{transform:translateX(-50%) translateY(-5px)}}
+  .jump{animation:jump .5s !important}
+  @keyframes jump{40%{transform:translateX(-50%) translateY(-34px)}}
+  #bubble{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:6px 12px;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:3}
+  .fx{position:absolute;font-size:26px;pointer-events:none;animation:up 1s forwards;z-index:3}
+  @keyframes up{to{transform:translateY(-70px);opacity:0}}
+  .stat{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px}
+  .stat b{width:78px;white-space:nowrap}
+  .bar{flex:1;height:14px;background:var(--bar);border-radius:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;transition:width .4s,background .4s}
+  .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  button{border:0;border-radius:14px;padding:10px 4px;font-size:14px;font-weight:700;background:var(--accent);color:#fff;cursor:pointer;line-height:1.3}
+  button small{display:block;font-weight:400;opacity:.9;font-size:11px}
+  button:active{transform:scale(.96)}
+  .alt{background:#888}
+  #log{font-size:12px;color:#6c7a64;min-height:34px}
+  .foot{text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🐢 꼬미 키우기</h1>
+  <div class="sub">이스턴 머드 터틀 · Kinosternon subrubrum</div>
+
+  <div class="card">
+    <div class="top"><span id="name">꼬미</span><span id="lvl"></span><span id="coins"></span></div>
+    <div class="xp"><i id="xpbar"></i></div>
+  </div>
+
+  <div class="card">
+    <div id="stage">
+      <div id="bubble">…</div>
+      <div id="sun">☀️</div>
+      <div id="rock"></div>
+      <div id="water"></div>
+      <div id="mud"></div>
+      <div id="plant">🌿</div>
+      <svg id="komi" viewBox="0 0 200 130"></svg>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stat"><b>🪱 배고픔</b><div class="bar"><i id="b-hunger"></i></div></div>
+    <div class="stat"><b>😊 행복</b><div class="bar"><i id="b-happy"></i></div></div>
+    <div class="stat"><b>🌡️ 체온</b><div class="bar"><i id="b-warm"></i></div></div>
+    <div class="stat"><b>💧 수질</b><div class="bar"><i id="b-clean"></i></div></div>
+  </div>
+
+  <div class="card">
+    <div class="btns">
+      <button data-a="feed">🪱 먹이주기<small>-5🪙</small></button>
+      <button data-a="swim">🏊 헤엄치기<small>행복 +</small></button>
+      <button data-a="explore">🔍 진흙 탐험<small>체온 -20</small></button>
+      <button data-a="bask">☀️ 일광욕<small>체온 +</small></button>
+      <button data-a="water">🚿 물갈이<small>수질 100%</small></button>
+      <button data-a="pet">🤚 말 걸기<small>행복 +</small></button>
+    </div>
+  </div>
+
+  <div class="card"><div id="log"></div></div>
+  <div class="foot"><button class="alt" id="reset" style="padding:6px 14px;font-size:12px">처음부터 다시</button></div>
+</div>
+
+<script>
+const KEY = 'komi-turtle-v1';
+const $ = id => document.getElementById(id);
+const clamp = (v,a=0,b=100) => Math.max(a, Math.min(b, v));
+
+const fresh = () => ({hunger:80, happy:80, warm:70, clean:100, xp:0, level:1, coins:20, t:Date.now(), age:0});
+let S = load();
+let onLand = false, landTimer = null;
+
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s) return Object.assign(fresh(), s); }catch(e){}
+  return fresh();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- 시간 경과 (분 단위. 거북이는 느긋하게 줄어듦. 오프라인은 최대 8시간) ---------- */
+function tick(m){
+  S.hunger = clamp(S.hunger - 0.45*m);
+  S.clean  = clamp(S.clean  - 0.5*m);
+  S.warm   = clamp(S.warm   - 0.35*m);
+  let dh = -0.25*m;
+  if(S.hunger < 25) dh -= 0.4*m;
+  if(S.clean  < 25) dh -= 0.4*m;
+  if(S.warm   < 25) dh -= 0.3*m;
+  S.happy = clamp(S.happy + dh);
+  S.age += m;
+}
+function catchUp(){
+  const now = Date.now();
+  const m = Math.min((now - S.t)/60000, 480);
+  if(m > 0.05) tick(m);
+  S.t = now;
+}
+
+/* ---------- 레벨/성장 ---------- */
+const need = lv => 40 + lv*20;
+function gain(xp, coins=0){
+  S.xp += xp; S.coins += coins;
+  while(S.xp >= need(S.level)){
+    S.xp -= need(S.level); S.level++; S.coins += 10;
+    say(`🎉 레벨 ${S.level}! 등딱지가 단단해졌어요 (+10🪙)`); fx('🎉');
+  }
+}
+function stageInfo(){
+  if(S.level < 3)  return {n:'새끼 꼬미', s:105};
+  if(S.level < 6)  return {n:'어린 꼬미', s:135};
+  if(S.level < 10) return {n:'청소년 꼬미', s:160};
+  return {n:'다 큰 꼬미', s:180};
+}
+
+/* ---------- 액션 ---------- */
+function goLand(on){
+  onLand = on; clearTimeout(landTimer);
+  if(on) landTimer = setTimeout(()=>{ onLand=false; render(); }, 20000);
+}
+const A = {
+  feed(){
+    if(S.coins < 5) return say('코인이 부족해요! 헤엄치거나 탐험하면 벌 수 있어요 🪙');
+    if(S.hunger > 92) return say('배불러요… 거북이는 과식하면 안 돼요 😵');
+    S.coins -= 5; S.hunger = clamp(S.hunger+30); S.happy = clamp(S.happy+4); S.clean = clamp(S.clean-5); gain(6);
+    goLand(false); say('냠냠! 지렁이 맛있다 🪱'); fx('🪱');
+  },
+  swim(){
+    if(S.warm < 20) return say('몸이 차가워서 느려요… 일광욕이 필요해요 🥶');
+    S.happy = clamp(S.happy+18); S.warm = clamp(S.warm-5); S.hunger = clamp(S.hunger-6); S.clean = clamp(S.clean-5);
+    gain(10, 4); goLand(false); say('쓱쓱~ 물속이 제일 좋아요 🏊'); fx('🫧');
+  },
+  explore(){
+    if(S.warm < 25) return say('몸이 차가워서 움직이기 싫어요… 🥶');
+    if(S.hunger < 15) return say('배고파서 탐험할 힘이 없어요…');
+    S.warm = clamp(S.warm-20); S.happy = clamp(S.happy+22); S.hunger = clamp(S.hunger-10); S.clean = clamp(S.clean-10);
+    const f = Math.random() < 0.4 ? 8 : 0;
+    gain(16, 6+f); goLand(false);
+    say(f ? '진흙 속에서 달팽이를 찾았어요! +8🪙 🐌' : '진흙 속을 킁킁… 재밌다 🔍'); fx(f?'🐌':'🌱');
+  },
+  bask(){
+    if(S.warm > 92) return say('이미 따뜻해요. 더 있으면 더워요 🥵');
+    S.warm = clamp(S.warm+40); S.happy = clamp(S.happy+6); gain(5);
+    goLand(true); say('바위 위에서 포근포근… ☀️'); fx('☀️');
+  },
+  water(){
+    if(S.clean > 90) return say('물이 이미 깨끗해요 ✨');
+    S.clean = 100; S.happy = clamp(S.happy-3); gain(6); say('맑은 물로 갈았어요 🚿'); fx('💧');
+  },
+  pet(){
+    S.happy = clamp(S.happy+5); gain(2); say('꼬미가 고개를 쏙 내밀어요 💕'); fx('💕');
+  }
+};
+
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { catchUp(); A[b.dataset.a](); render(); save(); });
+$('komi').onclick = () => { catchUp(); A.pet(); bounce(); render(); save(); };
+$('reset').onclick = () => { if(confirm('정말 처음부터 다시 키울까요?')){ S = fresh(); goLand(false); say('새로운 꼬미가 알에서 깨어났어요 🥚'); render(); save(); } };
+
+/* ---------- 표시 ---------- */
+function say(t){ $('bubble').textContent = t; $('log').textContent = t; }
+function fx(e){
+  const d = document.createElement('div'); d.className = 'fx'; d.textContent = e;
+  d.style.left = (30 + Math.random()*40) + '%'; d.style.top = '50%';
+  $('stage').appendChild(d); setTimeout(() => d.remove(), 1000);
+}
+function bounce(){ const k = $('komi'); k.classList.remove('jump'); void k.offsetWidth; k.classList.add('jump'); setTimeout(()=>k.classList.remove('jump'),500); }
+
+function mood(){
+  if(S.hunger < 20) return 'hungry';
+  if(S.warm < 20) return 'cold';
+  if(S.clean < 20) return 'dirty';
+  if(S.happy < 25) return 'sad';
+  if(S.happy > 75 && S.hunger > 50 && S.warm > 40) return 'happy';
+  return 'normal';
+}
+const SAY = {
+  hungry:'배고파요… 지렁이 주세요 🥺', cold:'몸이 차가워요… 햇볕 쬐고 싶어요 🥶', dirty:'물이 탁해요… 물갈이 해주세요',
+  sad:'심심해요… 놀아주세요 😢', happy:'오늘 기분 최고! 🐢', normal:'…꾸물꾸물'
+};
+let lastMood = '';
+
+/* 이스턴 머드 터틀: 매끈한 갈색~올리브 돔형 등딱지, 노르스름한 배딱지, 얼굴의 연노랑 얼룩, 턱수염(촉수) */
+function turtleSVG(m){
+  const shell = '#6b5a38', shellDark = '#52432a', skin = '#8c7d56', spot = '#e4cf8a', plast = '#d9b868';
+  const eye = m==='happy' ? '<path d="M158 58q5-7 10 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    : m==='cold' ? '<path d="M158 58h10" stroke="#222" stroke-width="3" stroke-linecap="round"/>'
+    : '<circle cx="163" cy="58" r="4.5" fill="#222"/><circle cx="164.5" cy="56.5" r="1.5" fill="#fff"/>';
+  const mouth = m==='happy' ? '<path d="M166 72q6 6 12-1" stroke="#3b3320" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    : (m==='sad'||m==='hungry') ? '<path d="M166 74q6-5 12 0" stroke="#3b3320" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    : '<path d="M168 72h10" stroke="#3b3320" stroke-width="2.5" stroke-linecap="round"/>';
+  const brow = (m==='sad'||m==='hungry') ? '<path d="M157 50l11 3" stroke="#3b3320" stroke-width="2.5" stroke-linecap="round"/>' : '';
+  const extra = m==='cold' ? '<text x="150" y="30" font-size="16">❄️</text>' : m==='dirty' ? '<circle cx="60" cy="45" r="4" fill="#6b8a3a" opacity=".7"/><circle cx="105" cy="38" r="5" fill="#6b8a3a" opacity=".7"/><circle cx="120" cy="80" r="3" fill="#6b8a3a" opacity=".7"/>' : '';
+  return `
+  <ellipse cx="100" cy="122" rx="62" ry="6" fill="rgba(0,0,0,.18)"/>
+  <path d="M28 96q-14 2-22 14q12 0 24-6z" fill="${skin}"/>
+  <ellipse cx="62" cy="108" rx="16" ry="9" fill="${skin}"/>
+  <ellipse cx="128" cy="108" rx="16" ry="9" fill="${skin}"/>
+  <path d="M138 68q8-18 26-18q18 0 20 14q1 12-8 16l-14 4l-12 6z" fill="${skin}"/>
+  <circle cx="171" cy="63" r="3" fill="${spot}"/><circle cx="178" cy="68" r="2.5" fill="${spot}"/><circle cx="160" cy="68" r="2.5" fill="${spot}"/><circle cx="150" cy="73" r="2.5" fill="${spot}"/>
+  <path d="M170 79q-2 6-6 8M176 79q0 6-3 9" stroke="${spot}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="100" cy="98" rx="66" ry="12" fill="${plast}"/>
+  <path d="M30 98C30 40 70 26 100 26s70 14 70 72z" fill="${shell}"/>
+  <path d="M100 26v72M66 36l6 62M134 36l-6 62M44 58h112" stroke="${shellDark}" stroke-width="2" fill="none" opacity=".55"/>
+  <path d="M52 42q18-10 38-12" stroke="#9a8656" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+  ${eye}${brow}${mouth}${extra}`;
+}
+
+function bar(id, v){
+  const e = $(id); e.style.width = v + '%';
+  e.style.background = v < 25 ? '#ee5253' : v < 55 ? '#feca57' : '#1dd1a1';
+}
+function render(){
+  const st = stageInfo(), m = mood();
+  $('name').textContent = st.n;
+  $('lvl').textContent = `Lv.${S.level}`;
+  $('coins').textContent = `🪙 ${S.coins}`;
+  $('xpbar').style.width = (S.xp/need(S.level)*100) + '%';
+  bar('b-hunger', S.hunger); bar('b-happy', S.happy); bar('b-warm', S.warm); bar('b-clean', S.clean);
+  const k = $('komi');
+  k.style.width = st.s + 'px';
+  k.innerHTML = turtleSVG(m);
+  k.classList.toggle('land', onLand);
+  // 수질이 나쁠수록 물이 초록빛으로 탁해짐
+  const t = 1 - S.clean/100;
+  $('water').style.background = `rgb(${Math.round(111-30*t)},${Math.round(183-30*t)},${Math.round(221-110*t)})`;
+  if(m !== lastMood){ lastMood = m; $('bubble').textContent = SAY[m]; }
+}
+
+/* ---------- 루프 ---------- */
+catchUp(); render(); save();
+setInterval(() => { catchUp(); render(); save(); }, 5000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ catchUp(); render(); } });
+</script>
+</body>
+</html>
