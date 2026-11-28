@@ -15,16 +15,11 @@
   .top{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
   .xp{height:8px;background:var(--bar);border-radius:6px;margin-top:6px;overflow:hidden}
   .xp>i{display:block;height:100%;background:#54a0ff;width:0;transition:width .4s}
-  #stage{position:relative;height:340px;border-radius:16px;overflow:hidden;background:#cfe9d4}
+  #stage{position:relative;height:300px;border-radius:16px;overflow:hidden;background:#cfe9d4}
   #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
-  .sign{position:absolute;left:8px;top:8px;background:linear-gradient(#cc9055,#a86f3a);border:3px solid #8a5a2c;border-radius:8px;padding:5px 10px 5px 30px;color:#fff3d6;font-weight:800;font-size:12px;line-height:1.1;text-shadow:0 1px 0 #6b4220;box-shadow:0 3px 6px rgba(0,0,0,.25);pointer-events:none}
-  .sign::before{content:"🐾";position:absolute;left:7px;top:50%;transform:translateY(-50%);font-size:15px}
-  .lvchip{position:absolute;right:8px;top:8px;background:rgba(66,58,48,.78);border-radius:12px;padding:6px 10px;color:#fff;font-weight:800;font-size:13px;pointer-events:none;min-width:96px}
-  .lvchip .hp{display:flex;align-items:center;gap:5px;margin-top:3px}
-  .lvchip .hp i{flex:1;height:8px;background:rgba(255,255,255,.25);border-radius:6px;overflow:hidden}
-  .lvchip .hp i b{display:block;height:100%;background:#6fd24a;width:0;transition:width .4s}
-  #bubble{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(70,62,52,.88);color:#fff6e0;border:2px solid #e8d9b0;border-radius:14px;padding:9px 12px;font-size:13px;z-index:3;min-height:40px}
-  #bubble::before{content:"🐢 "}
+  #sun{position:absolute;right:12px;top:8px;font-size:28px;pointer-events:none}
+  #hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+  #bubble{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:6px 12px;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:3}
   .fx{position:absolute;font-size:26px;pointer-events:none;animation:up 1s forwards;z-index:3}
   @keyframes up{to{transform:translateY(-70px);opacity:0}}
   .stat{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px}
@@ -53,11 +48,10 @@
   <div class="card">
     <div id="stage">
       <canvas id="gl"></canvas>
-      <div class="sign">Eastern<br>Mud Turtle</div>
-      <div class="lvchip"><span id="lvc">Lv. 1</span><div class="hp">💗<i><b id="lvhp"></b></i></div></div>
       <div id="bubble">…</div>
+      <div id="sun">☀️</div>
+      <div id="hint">👆 드래그해서 돌려보기 · 꼬미를 톡 눌러보세요</div>
     </div>
-    <div class="sub" style="margin:8px 0 0">👆 좌우로 드래그해서 돌려보기 · 꼬미를 톡 눌러보세요</div>
   </div>
 
   <div class="card">
@@ -409,7 +403,6 @@ function render(){
   $('coins').textContent = `🪙 ${S.coins}`;
   $('xpbar').style.width = (S.xp/need(S.level)*100) + '%';
   bar('b-hunger', S.hunger); bar('b-happy', S.happy); bar('b-warm', S.warm); bar('b-clean', S.clean);
-  $('lvc').textContent = `Lv. ${S.level}`; $('lvhp').style.width = S.happy + '%';
   T.scale = st.s/180; T.mood = m; T.dirt = 1 - S.clean/100;
   if(m !== lastMood){ lastMood = m; $('bubble').textContent = SAY[m]; }
 }
