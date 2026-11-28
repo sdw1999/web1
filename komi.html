@@ -15,17 +15,10 @@
   .top{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
   .xp{height:8px;background:var(--bar);border-radius:6px;margin-top:6px;overflow:hidden}
   .xp>i{display:block;height:100%;background:#54a0ff;width:0;transition:width .4s}
-  #stage{position:relative;height:250px;border-radius:16px;overflow:hidden;background:linear-gradient(#cfeaff 0 38%,transparent 38%),#7ab8d8}
-  #water{position:absolute;left:0;right:0;top:38%;bottom:0;background:#6fb7dd;transition:background 1s}
-  #mud{position:absolute;left:0;right:0;bottom:0;height:22%;background:#7a6448}
-  #rock{position:absolute;left:8%;top:27%;width:42%;height:16%;background:#9a9a94;border-radius:60% 60% 0 0/100% 100% 0 0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
-  #sun{position:absolute;right:12px;top:8px;font-size:28px}
-  #plant{position:absolute;right:14%;bottom:20%;font-size:30px}
-  #komi{position:absolute;left:50%;bottom:18%;width:150px;transform:translateX(-50%);transition:width .5s,bottom .8s,left .8s;animation:idle 2.6s ease-in-out infinite}
-  #komi.land{bottom:56%;left:30%}
-  @keyframes idle{50%{transform:translateX(-50%) translateY(-5px)}}
-  .jump{animation:jump .5s !important}
-  @keyframes jump{40%{transform:translateX(-50%) translateY(-34px)}}
+  #stage{position:relative;height:300px;border-radius:16px;overflow:hidden;background:#cfe9d4}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+  #sun{position:absolute;right:12px;top:8px;font-size:28px;pointer-events:none}
+  #hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
   #bubble{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:6px 12px;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.15);white-space:nowrap;max-width:80%;overflow:hidden;text-overflow:ellipsis;z-index:3}
   .fx{position:absolute;font-size:26px;pointer-events:none;animation:up 1s forwards;z-index:3}
   @keyframes up{to{transform:translateY(-70px);opacity:0}}
@@ -54,13 +47,10 @@
 
   <div class="card">
     <div id="stage">
+      <canvas id="gl"></canvas>
       <div id="bubble">…</div>
       <div id="sun">☀️</div>
-      <div id="rock"></div>
-      <div id="water"></div>
-      <div id="mud"></div>
-      <div id="plant">🌿</div>
-      <svg id="komi" viewBox="0 0 200 130"></svg>
+      <div id="hint">👆 드래그해서 돌려보기 · 꼬미를 톡 눌러보세요</div>
     </div>
   </div>
 
@@ -86,6 +76,7 @@
   <div class="foot"><button class="alt" id="reset" style="padding:6px 14px;font-size:12px">처음부터 다시</button></div>
 </div>
 
+<script src="three.min.js"></script>
 <script>
 const KEY = 'komi-turtle-v1';
 const $ = id => document.getElementById(id);
@@ -176,7 +167,6 @@ const A = {
 };
 
 document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { catchUp(); A[b.dataset.a](); render(); save(); });
-$('komi').onclick = () => { catchUp(); A.pet(); bounce(); render(); save(); };
 $('reset').onclick = () => { if(confirm('정말 처음부터 다시 키울까요?')){ S = fresh(); goLand(false); say('새로운 꼬미가 알에서 깨어났어요 🥚'); render(); save(); } };
 
 /* ---------- 표시 ---------- */
@@ -186,7 +176,7 @@ function fx(e){
   d.style.left = (30 + Math.random()*40) + '%'; d.style.top = '50%';
   $('stage').appendChild(d); setTimeout(() => d.remove(), 1000);
 }
-function bounce(){ const k = $('komi'); k.classList.remove('jump'); void k.offsetWidth; k.classList.add('jump'); setTimeout(()=>k.classList.remove('jump'),500); }
+function bounce(){ hop = 1; }
 
 function mood(){
   if(S.hunger < 20) return 'hungry';
@@ -202,31 +192,205 @@ const SAY = {
 };
 let lastMood = '';
 
-/* 이스턴 머드 터틀: 매끈한 갈색~올리브 돔형 등딱지, 노르스름한 배딱지, 얼굴의 연노랑 얼룩, 턱수염(촉수) */
-function turtleSVG(m){
-  const shell = '#6b5a38', shellDark = '#52432a', skin = '#8c7d56', spot = '#e4cf8a', plast = '#d9b868';
-  const eye = m==='happy' ? '<path d="M158 58q5-7 10 0" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    : m==='cold' ? '<path d="M158 58h10" stroke="#222" stroke-width="3" stroke-linecap="round"/>'
-    : '<circle cx="163" cy="58" r="4.5" fill="#222"/><circle cx="164.5" cy="56.5" r="1.5" fill="#fff"/>';
-  const mouth = m==='happy' ? '<path d="M166 72q6 6 12-1" stroke="#3b3320" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
-    : (m==='sad'||m==='hungry') ? '<path d="M166 74q6-5 12 0" stroke="#3b3320" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
-    : '<path d="M168 72h10" stroke="#3b3320" stroke-width="2.5" stroke-linecap="round"/>';
-  const brow = (m==='sad'||m==='hungry') ? '<path d="M157 50l11 3" stroke="#3b3320" stroke-width="2.5" stroke-linecap="round"/>' : '';
-  const extra = m==='cold' ? '<text x="150" y="30" font-size="16">❄️</text>' : m==='dirty' ? '<circle cx="60" cy="45" r="4" fill="#6b8a3a" opacity=".7"/><circle cx="105" cy="38" r="5" fill="#6b8a3a" opacity=".7"/><circle cx="120" cy="80" r="3" fill="#6b8a3a" opacity=".7"/>' : '';
-  return `
-  <ellipse cx="100" cy="122" rx="62" ry="6" fill="rgba(0,0,0,.18)"/>
-  <path d="M28 96q-14 2-22 14q12 0 24-6z" fill="${skin}"/>
-  <ellipse cx="62" cy="108" rx="16" ry="9" fill="${skin}"/>
-  <ellipse cx="128" cy="108" rx="16" ry="9" fill="${skin}"/>
-  <path d="M138 68q8-18 26-18q18 0 20 14q1 12-8 16l-14 4l-12 6z" fill="${skin}"/>
-  <circle cx="171" cy="63" r="3" fill="${spot}"/><circle cx="178" cy="68" r="2.5" fill="${spot}"/><circle cx="160" cy="68" r="2.5" fill="${spot}"/><circle cx="150" cy="73" r="2.5" fill="${spot}"/>
-  <path d="M170 79q-2 6-6 8M176 79q0 6-3 9" stroke="${spot}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-  <ellipse cx="100" cy="98" rx="66" ry="12" fill="${plast}"/>
-  <path d="M30 98C30 40 70 26 100 26s70 14 70 72z" fill="${shell}"/>
-  <path d="M100 26v72M66 36l6 62M134 36l-6 62M44 58h112" stroke="${shellDark}" stroke-width="2" fill="none" opacity=".55"/>
-  <path d="M52 42q18-10 38-12" stroke="#9a8656" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
-  ${eye}${brow}${mouth}${extra}`;
+/* ---------- 3D 꼬미 (Three.js) ---------- */
+const T = {scale:.6, mood:'normal', dirt:0};   // render()가 갱신하는 상태
+let hop = 0;
+
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+const SKY = 0xcfe9d4;
+renderer.setClearColor(SKY);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(SKY, 9, 20);
+const camera = new THREE.PerspectiveCamera(34, 1, .1, 60);
+camera.position.set(0, 2.3, 7.6); camera.lookAt(0, .6, 0);
+
+scene.add(new THREE.HemisphereLight(0xe8f8ff, 0x9bb88a, .6));
+const sunL = new THREE.DirectionalLight(0xfff0cf, .7); sunL.position.set(-4, 7, 6); scene.add(sunL);
+const rimL = new THREE.DirectionalLight(0xbfe6ff, .35); rimL.position.set(5, 3, -4); scene.add(rimL);
+
+const mat = (c, o={}) => new THREE.MeshPhongMaterial(Object.assign({color:c, shininess:20}, o));
+const ell = (r, sx, sy, sz, m, w=32, h=20) => { const g = new THREE.Mesh(new THREE.SphereGeometry(r, w, h), m); g.scale.set(sx, sy, sz); return g; };
+
+/* ---- 연못 ---- */
+const mud = new THREE.Mesh(new THREE.BoxGeometry(10, .5, 7), mat(0x9c8a62, {shininess:2})); mud.position.set(0, -1.17, 0); scene.add(mud);
+for(let i=0;i<10;i++){ const p = ell(.16+Math.random()*.15, 1, .6, 1, mat(0xb9a98a)); p.position.set(-3.8+Math.random()*7.6, -.9, -2.5+Math.random()*5); scene.add(p); }
+const waterMat = new THREE.MeshPhongMaterial({color:0x4db6e6, transparent:true, opacity:.24, shininess:100, specular:0xffffff, depthWrite:false});
+const water = new THREE.Mesh(new THREE.BoxGeometry(10, 1.5, 7), new THREE.MeshBasicMaterial({color:0x3fa9dd, transparent:true, opacity:.6, side:THREE.BackSide, depthWrite:false})); water.position.set(0, -.25, 0); scene.add(water);
+const surface = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), waterMat); surface.rotation.x = -Math.PI/2; surface.position.y = .5; surface.renderOrder = 2; scene.add(surface);
+const waterBack = water.material;
+
+// 뒤쪽 바위 · 이끼
+const boulders = [[-3.2,.3,-3.4,.9,.8],[-1.1,.1,-4.2,1,.8],[1.2,.3,-3.8,1.1,.9],[3.2,.2,-3.2,.9,.8],[0,0,-5.4,1.5,1],[-4.4,.2,-1,.5,.5]];
+boulders.forEach(([x,y,z,sx,sy]) => { const b = ell(1, sx, sy*.8, sx*.8, mat(0xa9aaa4, {shininess:6}), 24, 16); b.position.set(x,y,z); scene.add(b);
+  const m = ell(.6, sx*.7, .12, sx*.5, mat(0x7fb35a, {shininess:2}), 16, 8); m.position.set(x, y+sy*.74, z+.1); scene.add(m); });
+// 앞쪽 큰 바위 (일광욕 자리)
+const rock = ell(1, 1.15, .62, .95, mat(0x9fa09a, {shininess:8})); rock.position.set(-1.4, .25, -.3); scene.add(rock);
+const moss = ell(.7, 1.1, .1, .8, mat(0x82b95a, {shininess:2})); moss.position.set(-1.2, .83, -.1); scene.add(moss);
+const ROCK_TOP = .87;
+// 풀
+const blades = [];
+function blade(x, z, h, c){ const g = new THREE.ConeGeometry(.13, h, 6); g.translate(0, h/2, 0); const b = new THREE.Mesh(g, mat(c, {shininess:4})); b.scale.z = .35; b.position.set(x, -.9, z); b.userData.p = Math.random()*6; scene.add(b); blades.push(b); return b; }
+for(let i=0;i<7;i++) blade(-2.7+Math.random()*.5, .5+Math.random()*2, 1.8+Math.random()*1.6, i%2?0x5fb04a:0x7fc85a).rotation.y = Math.random()*3;
+for(let i=0;i<6;i++) blade(2.2+Math.random()*.6, -1.6+Math.random()*1.4, 1.2+Math.random()*1.3, i%2?0x5fb04a:0x86cf62);
+// 연잎
+const pads = [];
+[[1.7,-.9,.5],[2.0,.2,.45],[.9,-1.8,.45],[2.3,-1.6,.4]].forEach(([x,z,r]) => {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .05, 28, 1, false, .3, Math.PI*2-.6), mat(0x78c456, {shininess:30})); p.position.set(x, .53, z); p.rotation.y = Math.random()*6; scene.add(p); pads.push(p);
+});
+
+/* ---- 꼬미 ---- */
+const SKIN = 0x9c9a7c, SKIN2 = 0x8e8c70, TOE = 0xf0e2c0;
+const komi = new THREE.Group(); scene.add(komi);
+const body = new THREE.Group(); komi.add(body);
+
+function shellTex(){
+  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  // 캔버스 y=0이 정수리, y=H가 가장자리. 가운데 큰 판 + 둘러싼 8개 + 가장자리 16개
+  const rings = [[0,120,1],[120,300,8],[300,512,16]];
+  const cols = ['#5d4a5a','#675363','#55435a','#604d5c'];
+  rings.forEach(([y0,y1,n],ri) => {
+    for(let i=0;i<n;i++){
+      const x0 = i*W/n, x1 = (i+1)*W/n;
+      const gr = g.createLinearGradient(0,y0,0,y1); gr.addColorStop(0, '#76627a'); gr.addColorStop(1, cols[(i+ri)%4]);
+      g.fillStyle = gr; g.fillRect(x0,y0,x1-x0+1,y1-y0);
+    }
+  });
+  for(let i=0;i<5000;i++){ g.fillStyle = `rgba(${Math.random()<.5?'255,235,200':'20,10,20'},${Math.random()*.08})`; g.fillRect(Math.random()*W, Math.random()*H, 3, 3); }
+  g.strokeStyle = '#e6c75a'; g.lineCap = 'round'; g.lineWidth = 16;
+  [120,300].forEach(y => { g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); });
+  g.lineWidth = 12;
+  for(let i=0;i<8;i++){ const x = i*W/8; g.beginPath(); g.moveTo(x,120); g.lineTo(x,300); g.stroke(); }
+  for(let i=0;i<16;i++){ const x = i*W/16 + W/32; g.beginPath(); g.moveTo(x,300); g.lineTo(x,512); g.stroke(); }
+  // 판 안쪽 연한 윤곽
+  g.strokeStyle = 'rgba(40,25,40,.45)'; g.lineWidth = 5;
+  [[132,288,8],[312,500,16]].forEach(([a,b,n]) => { for(let i=0;i<n;i++){ const x0 = i*W/n + 18, x1 = (i+1)*W/n - 18; g.strokeRect(x0, a+8, x1-x0, b-a-16); } });
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
+const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32, 0, Math.PI*2, 0, Math.PI/2), mat(0xffffff, {map:shellTex(), shininess:30, specular:0x222222}));
+shell.scale.set(1.05, .95, 1.25); shell.position.y = .1; shell.rotation.y = Math.PI/16; body.add(shell);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(1, .09, 12, 64), mat(0xdcbc50, {shininess:30})); rim.rotation.x = Math.PI/2; rim.scale.set(1.05, 1.25, 1); rim.position.y = .1; body.add(rim);
+const plast = ell(1, 1.02, .3, 1.22, mat(0xdcc260, {shininess:20})); plast.position.y = .02; body.add(plast);
+
+/* 머리: 매끈한 회녹색, 크고 둥글게 */
+const head = new THREE.Group(); head.position.set(0, .3, 1.32); body.add(head);
+const neck = ell(.5, 1, .95, 1.2, mat(SKIN2, {shininess:8})); neck.position.set(0, -.12, -.35); head.add(neck);
+head.add(ell(.66, 1, .93, 1.04, mat(SKIN, {shininess:10}), 40, 28));
+[-1,1].forEach(sx => { const n = ell(.022, 1, 1.3, 1, mat(0x4a4a3a)); n.position.set(sx*.07, .0, .66); head.add(n); });
+const eyes = [], brows = [];
+[-1,1].forEach(sx => {
+  const eg = new THREE.Group(); eg.position.set(sx*.28, .16, .48); eg.rotation.y = sx*.35;
+  eg.add(ell(.185, 1, 1.18, .7, mat(0x140f12, {shininess:150, specular:0xffffff})));
+  const h1 = ell(.065, 1, 1, .6, mat(0xffffff, {emissive:0xcccccc})); h1.position.set(-.05*sx, .09, .1); eg.add(h1);
+  const h2 = ell(.03, 1, 1, .6, mat(0xffffff, {emissive:0xcccccc})); h2.position.set(.06*sx, -.08, .1); eg.add(h2);
+  head.add(eg); eyes.push(eg);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(.24, .04, .05), mat(0x4a4a3a)); brow.position.set(sx*.28, .42, .5); brow.userData.sx = sx; brow.visible = false; head.add(brow); brows.push(brow);
+  const cheek = ell(.13, 1.15, .8, .4, mat(0xf29a9a, {transparent:true, opacity:.9, shininess:5})); cheek.position.set(sx*.45, -.13, .4); cheek.rotation.y = sx*.9; head.add(cheek);
+});
+// 입: 보통=작은 미소, 슬픔=∩, 행복=활짝 벌린 입+혀
+const mouth = new THREE.Mesh(new THREE.TorusGeometry(.09, .016, 8, 20, Math.PI), mat(0x3b3320)); mouth.position.set(0, -.2, .64); mouth.rotation.z = Math.PI; head.add(mouth);
+const open = new THREE.Group(); open.position.set(0, -.2, .6); open.visible = false; head.add(open);
+const cav = ell(.15, 1.1, .75, .45, mat(0x8e2b43, {shininess:10})); open.add(cav);
+const tongue = ell(.1, 1.1, .6, .4, mat(0xf27f93, {shininess:40})); tongue.position.set(0, -.03, .05); open.add(tongue);
+
+/* 다리 · 꼬리 (통통한 회색 + 크림색 발톱) */
+const legs = [];
+[[-.75,.75,1],[.75,.75,1],[-.85,-.7,.9],[.85,-.7,.9]].forEach(([x,z,k],i) => {
+  const l = new THREE.Group(); l.position.set(x, -.02, z); l.userData.i = i;
+  const m = ell(.3*k, .95, 1.15, 1, mat(SKIN2, {shininess:8})); m.position.set(Math.sign(x)*.06, -.2, .05); l.add(m);
+  if(z > 0) [-1,0,1].forEach(d => { const c = ell(.065, 1, .75, 1.2, mat(TOE, {shininess:30})); c.position.set(Math.sign(x)*.06 + d*.12, -.42, .27); l.add(c); });
+  body.add(l); legs.push(l);
+});
+const tail = new THREE.Mesh(new THREE.ConeGeometry(.11, .42, 10), mat(SKIN2)); tail.position.set(0, .0, -1.45); tail.rotation.x = -Math.PI/2; body.add(tail);
+
+/* 상태 */
+const st3 = {userYaw:0, sc:.6, land:0, blink:0, nextBlink:2, bubbles:[]};
+const bubbleMat = new THREE.MeshPhongMaterial({color:0xffffff, transparent:true, opacity:.6});
+function spawnBubble(){
+  const b = new THREE.Mesh(new THREE.SphereGeometry(.05+Math.random()*.06, 10, 8), bubbleMat);
+  b.position.set(komi.position.x + (Math.random()-.5)*.8, komi.position.y + .3, komi.position.z + .8);
+  b.userData.v = .015 + Math.random()*.015; scene.add(b); st3.bubbles.push(b);
+}
+
+/* 입력: 드래그로 돌리기, 톡 누르면 말 걸기 */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, moved:0}; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+canvas.addEventListener('pointermove', e => { if(!drag) return; const dx = e.clientX - drag.x; drag.moved += Math.abs(dx) + Math.abs(e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; st3.userYaw += dx*.012; });
+canvas.addEventListener('pointerup', e => {
+  canvas.style.cursor = 'grab';
+  const d = drag; drag = null;
+  if(d && d.moved < 8){
+    const r = canvas.getBoundingClientRect();
+    ptr.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(ptr, camera);
+    if(ray.intersectObject(komi, true).length){ catchUp(); A.pet(); bounce(); render(); save(); }
+  }
+});
+canvas.addEventListener('pointercancel', () => { drag = null; });
+
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight; if(!w||!h) return;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+
+const clock = new THREE.Clock();
+function frame(){
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  const m = T.mood, onRock = onLand;
+  const happy = m==='happy', sad = m==='sad'||m==='hungry', sleepy = m==='cold';
+
+  st3.land += ((onRock?1:0) - st3.land)*Math.min(1, dt*3);
+  st3.sc += (T.scale*(1 - .2*st3.land) - st3.sc)*Math.min(1, dt*3);
+  const s = st3.sc*1.2;
+  komi.scale.setScalar(s);
+  const wx = Math.sin(t*.35)*.5 + .2, wz = Math.cos(t*.27)*.3 + .3;
+  const tx = wx*(1-st3.land) + (-1.4)*st3.land;
+  const bob = Math.sin(t*1.6)*.05*(1-st3.land);
+  const ty = (-.15 + bob)*(1-st3.land) + (ROCK_TOP + .44*s)*st3.land;
+  hop = Math.max(0, hop - dt*2.2);
+  komi.position.set(tx, ty + Math.sin(hop*Math.PI)*.7, wz*(1-st3.land) + (-.1)*st3.land);
+  if(!drag) st3.userYaw *= Math.pow(.15, dt);
+  komi.rotation.y = .5 + Math.cos(t*.35)*.3*(1-st3.land) - .1*st3.land + st3.userYaw;
+  body.rotation.z = Math.sin(t*1.2)*.03; body.rotation.x = Math.sin(t*1.6)*.02;
+
+  head.rotation.y = Math.sin(t*.9)*.15 + (happy? .1:0);
+  head.rotation.x = (sad? .25 : sleepy? .2 : -.12) + Math.sin(t*1.3)*.03;
+  head.position.z = 1.32 + (sleepy? -.15 : 0) + (happy? .05:0);
+
+  st3.nextBlink -= dt; if(st3.nextBlink < 0){ st3.blink = .16; st3.nextBlink = 2 + Math.random()*3; }
+  st3.blink = Math.max(0, st3.blink - dt);
+  const lid = sleepy ? .3 : (st3.blink > 0 ? .1 : 1);
+  eyes.forEach(e => { e.scale.y += (lid - e.scale.y)*Math.min(1, dt*18); });
+  brows.forEach(b => { b.visible = sad; b.rotation.z = -b.userData.sx*.4; });
+  open.visible = happy; mouth.visible = !happy;
+  mouth.rotation.z = sad ? 0 : Math.PI; mouth.position.y = sad ? -.26 : -.2;
+  if(happy) open.scale.y = .85 + Math.sin(t*5)*.12;
+
+  legs.forEach(l => {
+    const ph = t*2.4 + l.userData.i*1.6;
+    l.rotation.y = (l.userData.i%2? 1:-1) * (Math.sin(ph)*.3*(1-st3.land) + st3.land*.35);
+    l.rotation.x = Math.cos(ph)*.15*(1-st3.land);
+  });
+  tail.rotation.z = Math.sin(t*(happy?10:2.5))*(happy?.5:.15);
+
+  const d = T.dirt;
+  waterMat.color.setRGB((77-30*d)/255, (182-50*d)/255, (230-150*d)/255);
+  waterMat.opacity = .22 + d*.3;
+  waterBack.color.setRGB((63-10*d)/255, (169-40*d)/255, (221-140*d)/255);
+  blades.forEach(w => { w.rotation.z = Math.sin(t*1.2 + w.userData.p)*.06; });
+  pads.forEach((p,i) => { p.position.y = .53 + Math.sin(t*1.4+i)*.012; });
+
+  if(!onRock && Math.random() < dt*(happy?3:.8)) spawnBubble();
+  for(let i=st3.bubbles.length-1;i>=0;i--){ const b = st3.bubbles[i]; b.position.y += b.userData.v; if(b.position.y > .6){ scene.remove(b); st3.bubbles.splice(i,1); } }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 
 function bar(id, v){
   const e = $(id); e.style.width = v + '%';
@@ -239,13 +403,7 @@ function render(){
   $('coins').textContent = `🪙 ${S.coins}`;
   $('xpbar').style.width = (S.xp/need(S.level)*100) + '%';
   bar('b-hunger', S.hunger); bar('b-happy', S.happy); bar('b-warm', S.warm); bar('b-clean', S.clean);
-  const k = $('komi');
-  k.style.width = st.s + 'px';
-  k.innerHTML = turtleSVG(m);
-  k.classList.toggle('land', onLand);
-  // 수질이 나쁠수록 물이 초록빛으로 탁해짐
-  const t = 1 - S.clean/100;
-  $('water').style.background = `rgb(${Math.round(111-30*t)},${Math.round(183-30*t)},${Math.round(221-110*t)})`;
+  T.scale = st.s/180; T.mood = m; T.dirt = 1 - S.clean/100;
   if(m !== lastMood){ lastMood = m; $('bubble').textContent = SAY[m]; }
 }
 
